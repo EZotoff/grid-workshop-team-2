@@ -12,5 +12,10 @@
 
 ## R3 — Verify before commit
 
-- **Rule:** up to 8 candidate agents each propose one candidate action from the greedy candidate list, by fixed index. Verify every proposal once, then commit the first `PASS` proposal in candidate order. If none pass, use the emergency veto `fallback` to do nothing; candidate actions never include do-nothing, so a veto never reuses a rejected action.
+- **Rule:** up to 8 candidate agents each propose one action from the greedy candidate list after a fixed-seed shuffle (seed 0). Verify every proposal once, then commit the first `PASS` proposal in candidate order. If none pass, use the emergency veto `fallback` to do nothing; candidate actions never include do-nothing, so a veto never reuses a rejected action.
 - **How it would show in the trace:** a `commit` lands on a proposal whose `verify` verdict was `REJECT`, a proposal is committed without a `verify`, more than 8 `verify` calls happen in one step, or an emergency fallback appears when a proposal passed or when do-nothing was among the rejected actions.
+
+## R4 — Fallback and safety veto
+
+- **Rule:** try proposals in fixed order: greedy topology first; if its `verify` is `REJECT`, verify do-nothing as the alternative and, if it passes, record a `fallback` switch through the backing controller and commit do-nothing. If neither passes, use the emergency veto `fallback` to do nothing.
+- **How it would show in the trace:** no `fallback` event appears when the first proposal is rejected, the switched-to proposal was not verified `PASS`, or the R4 run does not survive more steps than the R3 run under the same 60-step cap.

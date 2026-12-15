@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from random import Random
 from typing import Final
 
 from grid2op.Action import ActionSpace, BaseAction
@@ -17,14 +18,23 @@ SAMPLE_SIZE: Final = 8  # matches simulate_per_step in limits.toml
 Agents = list[GridAgent[BaseObservation, BaseAction]]
 
 
+class CandidatePool:
+    """Shuffled candidate action list for the current step."""
+
+    def __init__(self, action_space: ActionSpace, seed: int = 0) -> None:
+        self.space: ActionSpace = action_space
+        self.rng: Random = Random(seed)
+        self.actions: list[BaseAction] = []
+
+
 class CandidateAgent(GridAgent[BaseObservation, BaseAction]):
-    """Propose the candidate action at its fixed index in the greedy candidate list."""
+    """Propose the candidate action at its fixed index in the shuffled list."""
 
     agent_id: str = "candidate"
 
-    def __init__(self, action_space: ActionSpace, index: int) -> None:
+    def __init__(self, pool: CandidatePool, index: int) -> None:
         self.agent_id = f"candidate-{index}"
-        self.action_space: ActionSpace = action_space
+        self.pool: CandidatePool = pool
         self.index: int = index
 
     @emitting
@@ -32,9 +42,8 @@ class CandidateAgent(GridAgent[BaseObservation, BaseAction]):
         self, obs: BaseObservation, base_action: BaseAction, reward: float,
         emit: Emitter[BaseAction],
     ) -> None:
-        candidates = _candidates(self.action_space, obs)
-        if self.index < len(candidates):
-            emit(candidates[self.index], regime_for(obs))
+        if self.index < len(self.pool.actions):
+            emit(self.pool.actions[self.index], regime_for(obs))
 
 
 class VerifiedCommitArbiter(Orchestrator):
@@ -42,10 +51,15 @@ class VerifiedCommitArbiter(Orchestrator):
 
     orchestrator_id: str = "verified_commit"
 
+    def __init__(self, pool: CandidatePool) -> None:
+        self.pool: CandidatePool = pool
+
     def act(
         self, obs: BaseObservation, reward: float, done: bool, ctx: Context
     ) -> BaseAction:
         ctx.route(regime_for(obs))
+        self.pool.actions = _candidates(self.pool.space, obs)
+        self.pool.rng.shuffle(self.pool.actions)
         passing = [
             proposal for proposal in ctx.collect(ctx.step)
             if ctx.verify(proposal) == "PASS"
@@ -57,5 +71,6 @@ class VerifiedCommitArbiter(Orchestrator):
 
 def build(env: Environment) -> tuple[Orchestrator, Agents]:
     """Build the verified arbiter with one agent per candidate slot."""
-    agents: Agents = [CandidateAgent(env.action_space, index) for index in range(SAMPLE_SIZE)]
-    return VerifiedCommitArbiter(), agents
+    pool = CandidatePool(env.action_space)
+    agents: Agents = [CandidateAgent(pool, index) for index in range(SAMPLE_SIZE)]
+    return VerifiedCommitArbiter(pool), agents
