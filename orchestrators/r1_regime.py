@@ -56,5 +56,5 @@ def build(env: Environment) -> tuple[Orchestrator, Agents]:
     safe = DoNothingAgent()
     action = GreedyTopologyAgent(env.action_space)
     agents: Agents = [safe, action]
-    router = RegimeRouter({"safe": action, "danger": action, "n-1": safe})
+    router = RegimeRouter({"safe": safe, "danger": action, "n-1": safe})
     return router, agents
