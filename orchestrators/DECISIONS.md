@@ -12,5 +12,5 @@
 
 ## R3 — Verify before commit
 
-- **Rule:** up to 8 candidate agents each propose one distinct candidate action (shuffled with a fixed seed), with confidence `1 - index / 8`. Verify every proposal exactly once, keep the `PASS` ones, and commit the highest-confidence passing proposal. If none pass, use the emergency veto `fallback` to do nothing; candidate actions never include do-nothing, so a veto never reuses a rejected action.
+- **Rule:** up to 8 candidate agents each propose one candidate action from the greedy candidate list, by fixed index. Verify every proposal once, then commit the first `PASS` proposal in candidate order. If none pass, use the emergency veto `fallback` to do nothing; candidate actions never include do-nothing, so a veto never reuses a rejected action.
 - **How it would show in the trace:** a `commit` lands on a proposal whose `verify` verdict was `REJECT`, a proposal is committed without a `verify`, more than 8 `verify` calls happen in one step, or an emergency fallback appears when a proposal passed or when do-nothing was among the rejected actions.
