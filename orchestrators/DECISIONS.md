@@ -9,3 +9,8 @@
 
 - **Rule:** both agents propose at every step: `greedy_topology` (wrapped with confidence 0.8) and `do_nothing` (no confidence). Commit the proposal with the highest confidence; a missing confidence ranks last; a tie goes to the earlier agent in the list. Commit exactly once.
 - **How it would show in the trace:** a `commit` goes to `do_nothing` while `greedy_topology` proposed with confidence 0.8, or two `commit` events land on the same step.
+
+## R3 — Verify before commit
+
+- **Rule:** up to 8 candidate agents each propose one candidate action from the greedy candidate list, by fixed index. Verify every proposal once, then commit the first `PASS` proposal in candidate order. If none pass, use the emergency veto `fallback` to do nothing; candidate actions never include do-nothing, so a veto never reuses a rejected action.
+- **How it would show in the trace:** a `commit` lands on a proposal whose `verify` verdict was `REJECT`, a proposal is committed without a `verify`, more than 8 `verify` calls happen in one step, or an emergency fallback appears when a proposal passed or when do-nothing was among the rejected actions.
