@@ -46,10 +46,9 @@ class RegimeRouter(Orchestrator):
         if len(proposals) != 1:
             raise RuntimeError(f"step {ctx.step}: expected one proposal from {chosen.agent_id}")
         proposal = proposals[0]
-        # R1 routes and commits only; verification is the R3 rung.
-        return ctx._controller.commit(  # noqa: SLF001
-            chosen.agent_id, proposal.action, proposal.proposal_id, proposal.action_digest
-        )
+        if ctx.verify(proposal) == "PASS":
+            return ctx.commit(proposal)
+        return ctx.fallback(chosen.agent_id, "simulate REJECT")
 
 
 def build(env: Environment) -> tuple[Orchestrator, Agents]:
@@ -57,5 +56,5 @@ def build(env: Environment) -> tuple[Orchestrator, Agents]:
     safe = DoNothingAgent()
     action = GreedyTopologyAgent(env.action_space)
     agents: Agents = [safe, action]
-    router = RegimeRouter({"safe": safe, "danger": action, "n-1": action})
+    router = RegimeRouter({"safe": action, "danger": action, "n-1": safe})
     return router, agents
