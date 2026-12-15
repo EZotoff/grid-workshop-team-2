@@ -4,3 +4,8 @@
 
 - **Rule:** map each observation in order: any disconnected line or max rho > 0.99 → `n-1` (greedy topology agent); otherwise max rho > 0.90 → `danger` (greedy topology agent); otherwise → `safe` (do-nothing agent). Record one `route`, ask only the chosen agent to propose, and commit its action.
 - **How it would show in the trace:** a `route` event says `safe` while `rho_max` is above 0.90, or says `n-1` because a line is disconnected while a rho-only rule would have said `safe`; or more than one `propose` appears at a step.
+
+## R2 — Arbiter
+
+- **Rule:** both agents propose at every step: `greedy_topology` (wrapped with confidence 0.8) and `do_nothing` (no confidence). Commit the proposal with the highest confidence; a missing confidence ranks last; a tie goes to the earlier agent in the list. Commit exactly once.
+- **How it would show in the trace:** a `commit` goes to `do_nothing` while `greedy_topology` proposed with confidence 0.8, or two `commit` events land on the same step.
